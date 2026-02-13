@@ -25,7 +25,13 @@ Step 03-03 acceptance criteria:
 - Extension matching is case-insensitive (.MD, .Md are accepted)
 - No window opens for rejected files
 
-Test Budget: 8 behaviors x 2 = 16 max unit tests
+Step 03-04 acceptance criteria:
+- Unreadable files produce 'Error: Cannot read file: <path>' on stderr
+- Exit code is 1
+- No window opens
+- Error is raised before any GUI initialization
+
+Test Budget: 10 behaviors x 2 = 20 max unit tests
 """
 
 import os
@@ -220,3 +226,43 @@ class TestInvalidFileExtension:
         assert file_path == str(md_file.resolve())
         assert file_name == filename
         assert file_content == "# Title\n"
+
+
+class TestUnreadableFileError:
+    """Acceptance + unit tests for step 03-04: unreadable file error message."""
+
+    def test_unreadable_file_prints_error_to_stderr_and_exits_with_code_1(
+        self, tmp_path, capsys
+    ):
+        """Acceptance test: unreadable file -> error on stderr, exit code 1."""
+        md_file = tmp_path / "locked.md"
+        md_file.write_text("# Secret\n", encoding="utf-8")
+        os.chmod(md_file, 0o000)
+        try:
+            with pytest.raises(SystemExit) as exc_info:
+                parse_and_validate([str(md_file)])
+
+            assert exc_info.value.code == 1
+            captured = capsys.readouterr()
+            assert captured.err == f"Error: Cannot read file: {md_file}\n"
+            assert captured.out == ""
+        finally:
+            os.chmod(md_file, 0o644)
+
+    def test_unreadable_file_uses_original_path_in_error_message(
+        self, tmp_path, capsys
+    ):
+        """Unit test: error message shows the path as the user provided it."""
+        md_file = tmp_path / "private.md"
+        md_file.write_text("# Private\n", encoding="utf-8")
+        os.chmod(md_file, 0o000)
+        try:
+            with pytest.raises(SystemExit) as exc_info:
+                parse_and_validate([str(md_file)])
+
+            assert exc_info.value.code == 1
+            captured = capsys.readouterr()
+            assert "Cannot read file:" in captured.err
+            assert str(md_file) in captured.err
+        finally:
+            os.chmod(md_file, 0o644)

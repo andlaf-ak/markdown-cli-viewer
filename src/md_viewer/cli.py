@@ -28,8 +28,9 @@ def parse_and_validate(argv):
 
     Raises:
         SystemExit: with code 1 if no file argument is provided,
-            if the file does not exist, or if the file extension
-            is not a recognized Markdown extension.
+            if the file does not exist, if the file extension
+            is not a recognized Markdown extension, or if the
+            file cannot be read.
     """
     args = main(argv)
     if args.file is None:
@@ -48,7 +49,11 @@ def parse_and_validate(argv):
         )
         sys.exit(1)
     path = path.resolve()
-    file_content = path.read_text(encoding="utf-8")
+    try:
+        file_content = path.read_text(encoding="utf-8")
+    except OSError:
+        print(f"Error: Cannot read file: {args.file}", file=sys.stderr)
+        sys.exit(1)
     return str(path), path.name, file_content
 
 
