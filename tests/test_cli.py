@@ -12,7 +12,13 @@ Step 03-01 acceptance criteria:
 - No window opens
 - Usage message goes to stderr, not stdout
 
-Test Budget: 4 behaviors x 2 = 8 max unit tests
+Step 03-02 acceptance criteria:
+- Non-existent file produces 'Error: File not found: <path>' on stderr
+- Exit code is 1
+- No window opens
+- Both relative and absolute paths appear correctly in the error message
+
+Test Budget: 5 behaviors x 2 = 10 max unit tests
 """
 
 import os
@@ -102,3 +108,41 @@ class TestNoArgumentUsageMessage:
 
         captured = capsys.readouterr()
         assert captured.out == ""
+
+
+class TestFileNotFoundError:
+    """Acceptance + unit tests for step 03-02: file-not-found error message."""
+
+    def test_nonexistent_file_prints_error_to_stderr_and_exits_with_code_1(
+        self, capsys
+    ):
+        """Acceptance test: non-existent file -> error on stderr, exit code 1."""
+        with pytest.raises(SystemExit) as exc_info:
+            parse_and_validate(["/no/such/file.md"])
+
+        assert exc_info.value.code == 1
+        captured = capsys.readouterr()
+        assert captured.err == "Error: File not found: /no/such/file.md\n"
+        assert captured.out == ""
+
+    @pytest.mark.parametrize(
+        "file_arg,expected_path_in_message",
+        [
+            ("relative/missing.md", "relative/missing.md"),
+            ("/absolute/missing.md", "/absolute/missing.md"),
+        ],
+        ids=["relative_path", "absolute_path"],
+    )
+    def test_error_message_preserves_user_provided_path_form(
+        self, capsys, file_arg, expected_path_in_message
+    ):
+        """Unit test: error message shows path exactly as user typed it."""
+        with pytest.raises(SystemExit) as exc_info:
+            parse_and_validate([file_arg])
+
+        assert exc_info.value.code == 1
+        captured = capsys.readouterr()
+        assert (
+            captured.err
+            == f"Error: File not found: {expected_path_in_message}\n"
+        )
