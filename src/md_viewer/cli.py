@@ -27,8 +27,9 @@ def parse_and_validate(argv):
         Tuple of (absolute_path, file_name, file_content).
 
     Raises:
-        SystemExit: with code 1 if no file argument is provided
-            or if the file does not exist.
+        SystemExit: with code 1 if no file argument is provided,
+            if the file does not exist, or if the file extension
+            is not a recognized Markdown extension.
     """
     args = main(argv)
     if args.file is None:
@@ -37,6 +38,14 @@ def parse_and_validate(argv):
     path = Path(args.file)
     if not path.exists():
         print(f"Error: File not found: {args.file}", file=sys.stderr)
+        sys.exit(1)
+    valid_extensions = {".md", ".markdown", ".mdown", ".mkd"}
+    if path.suffix.lower() not in valid_extensions:
+        print(
+            f"Error: Not a Markdown file: {args.file}"
+            " (expected .md, .markdown, .mdown, or .mkd)",
+            file=sys.stderr,
+        )
         sys.exit(1)
     path = path.resolve()
     file_content = path.read_text(encoding="utf-8")

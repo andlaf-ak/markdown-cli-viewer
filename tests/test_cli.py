@@ -18,7 +18,14 @@ Step 03-02 acceptance criteria:
 - No window opens
 - Both relative and absolute paths appear correctly in the error message
 
-Test Budget: 5 behaviors x 2 = 10 max unit tests
+Step 03-03 acceptance criteria:
+- Files without .md/.markdown/.mdown/.mkd extension produce a clear error on stderr
+- Error message names the file and lists accepted extensions
+- Exit code is 1
+- Extension matching is case-insensitive (.MD, .Md are accepted)
+- No window opens for rejected files
+
+Test Budget: 8 behaviors x 2 = 16 max unit tests
 """
 
 import os
@@ -146,3 +153,70 @@ class TestFileNotFoundError:
             captured.err
             == f"Error: File not found: {expected_path_in_message}\n"
         )
+
+
+class TestInvalidFileExtension:
+    """Acceptance + unit tests for step 03-03: invalid file extension rejection."""
+
+    def test_non_markdown_file_prints_error_to_stderr_and_exits_with_code_1(
+        self, tmp_path, capsys
+    ):
+        """Acceptance test: non-markdown extension -> error on stderr, exit code 1."""
+        txt_file = tmp_path / "readme.txt"
+        txt_file.write_text("some content", encoding="utf-8")
+
+        with pytest.raises(SystemExit) as exc_info:
+            parse_and_validate([str(txt_file)])
+
+        assert exc_info.value.code == 1
+        captured = capsys.readouterr()
+        assert captured.err == (
+            f"Error: Not a Markdown file: {txt_file}"
+            " (expected .md, .markdown, .mdown, or .mkd)\n"
+        )
+        assert captured.out == ""
+
+    @pytest.mark.parametrize(
+        "filename",
+        ["data.json", "notes.txt", "report.pdf", "image.png", "script.py"],
+        ids=["json", "txt", "pdf", "png", "py"],
+    )
+    def test_rejects_non_markdown_extensions(self, tmp_path, capsys, filename):
+        """Unit test: various non-markdown extensions are rejected."""
+        bad_file = tmp_path / filename
+        bad_file.write_text("content", encoding="utf-8")
+
+        with pytest.raises(SystemExit) as exc_info:
+            parse_and_validate([str(bad_file)])
+
+        assert exc_info.value.code == 1
+        captured = capsys.readouterr()
+        assert "Error: Not a Markdown file:" in captured.err
+        assert str(bad_file) in captured.err
+
+    @pytest.mark.parametrize(
+        "filename",
+        [
+            "readme.md",
+            "readme.markdown",
+            "readme.mdown",
+            "readme.mkd",
+            "README.MD",
+            "notes.Markdown",
+            "file.MDOWN",
+            "doc.Mkd",
+        ],
+        ids=["md", "markdown", "mdown", "mkd", "MD_upper", "Markdown_mixed", "MDOWN_upper", "Mkd_mixed"],
+    )
+    def test_accepts_valid_markdown_extensions_case_insensitive(
+        self, tmp_path, filename
+    ):
+        """Unit test: all valid markdown extensions accepted, case-insensitive."""
+        md_file = tmp_path / filename
+        md_file.write_text("# Title\n", encoding="utf-8")
+
+        file_path, file_name, file_content = parse_and_validate([str(md_file)])
+
+        assert file_path == str(md_file.resolve())
+        assert file_name == filename
+        assert file_content == "# Title\n"
