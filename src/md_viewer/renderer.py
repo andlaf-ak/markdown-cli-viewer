@@ -11,9 +11,9 @@ def render_markdown(markdown_text: str) -> str:
     Uses markdown-it-py with the table plugin enabled. Returns a self-contained
     HTML string with DOCTYPE, head (including embedded CSS), and body.
     """
-    md = MarkdownIt()
-    md.enable("table")
-    body_html = md.render(markdown_text)
+    parser = MarkdownIt()
+    parser.enable("table")
+    body_html = parser.render(markdown_text)
 
     return (
         "<!DOCTYPE html>\n"

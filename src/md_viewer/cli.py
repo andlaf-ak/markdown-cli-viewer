@@ -5,8 +5,8 @@ import sys
 from pathlib import Path
 
 
-def main(argv=None):
-    """Entry point for the md-viewer CLI."""
+def parse_arguments(argv=None):
+    """Parse and return CLI arguments for md-viewer."""
     parser = argparse.ArgumentParser(
         prog="md-viewer",
         description="A desktop Markdown viewer",
@@ -32,7 +32,7 @@ def parse_and_validate(argv):
             is not a recognized Markdown extension, or if the
             file cannot be read.
     """
-    args = main(argv)
+    args = parse_arguments(argv)
     if args.file is None:
         print("Usage: md-viewer <file.md>", file=sys.stderr)
         sys.exit(1)
@@ -58,4 +58,4 @@ def parse_and_validate(argv):
 
 
 if __name__ == "__main__":
-    main()
+    parse_arguments()
