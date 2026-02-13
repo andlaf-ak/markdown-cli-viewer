@@ -2,6 +2,7 @@
 
 import argparse
 import sys
+from pathlib import Path
 
 
 def main(argv=None):
@@ -17,6 +18,18 @@ def main(argv=None):
     )
     args = parser.parse_args(argv if argv is not None else sys.argv[1:])
     return args
+
+
+def parse_and_validate(argv):
+    """Parse CLI arguments, resolve file path, and read file content.
+
+    Returns:
+        Tuple of (absolute_path, file_name, file_content).
+    """
+    args = main(argv)
+    path = Path(args.file).resolve()
+    file_content = path.read_text(encoding="utf-8")
+    return str(path), path.name, file_content
 
 
 if __name__ == "__main__":
