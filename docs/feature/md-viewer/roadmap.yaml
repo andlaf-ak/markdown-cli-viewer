@@ -1,0 +1,409 @@
+# MD-Viewer Roadmap
+# Schema: 2.0
+# Project: md-viewer
+# Generated: 2026-02-13
+# Methodology: standard (TDD red-green-refactor)
+#
+# Production files (7): pyproject.toml, __init__.py, main.py, cli.py,
+#   renderer.py, viewer.py, styles.py
+# Steps: 10
+# Ratio: 10/7 = 1.43 (target <= 2.5)
+#
+# Validation order enforced by cli.py:
+#   1. Argument present  (US-003)
+#   2. File exists        (US-001)
+#   3. Extension valid    (US-002)
+#   4. File readable      (US-004)
+#   5. Render and display (US-000)
+
+schema_version: "2.0"
+project_id: md-viewer
+feature_id: md-viewer
+status: draft
+created: "2026-02-13"
+methodology: standard
+
+phases:
+  - phase_id: phase-01
+    name: Project Setup
+    description: Scaffold project structure, packaging, and empty modules
+    steps:
+      - step_id: "01-01"
+        name: Project scaffold and packaging
+        description: >
+          Create pyproject.toml with hatchling build backend, md-viewer
+          entry point, runtime dependencies (PySide6, markdown-it-py,
+          mdit-py-plugins), and dev dependencies (pytest). Create src/md_viewer/
+          package with empty __init__.py and stub modules (main.py, cli.py,
+          renderer.py, viewer.py, styles.py). Create tests/ directory with
+          __init__.py. Verify editable install succeeds.
+        acceptance_criteria:
+          - "pip install -e . succeeds without errors"
+          - "python -c 'import md_viewer' succeeds without errors"
+          - "md-viewer CLI entry point is registered and callable"
+          - "tests/ directory exists with __init__.py"
+        test_file: tests/test_smoke.py
+        files_to_modify:
+          - pyproject.toml
+          - src/md_viewer/__init__.py
+          - src/md_viewer/main.py
+          - src/md_viewer/cli.py
+          - src/md_viewer/renderer.py
+          - src/md_viewer/viewer.py
+          - src/md_viewer/styles.py
+          - tests/__init__.py
+        dependencies: []
+        estimated_hours: 0.5
+        deliverables:
+          - "Installable Python package with md-viewer entry point"
+          - "All stub modules importable"
+        user_story: null
+        notes: >
+          main.py should contain a main() function that is a no-op or
+          prints a placeholder. cli.py, renderer.py, viewer.py, styles.py
+          can be empty stubs. This step validates the toolchain only.
+
+  - phase_id: phase-02
+    name: "Walking Skeleton (US-000)"
+    description: >
+      Build the happy-path pipeline in thin vertical slices: CLI parsing,
+      file reading, Markdown rendering, CSS styling, Qt window display,
+      and final integration wiring.
+    steps:
+      - step_id: "02-01"
+        name: CLI argument parsing and file reading
+        description: >
+          Implement parse_and_validate in cli.py. Accept sys.argv, extract
+          the file path argument, resolve it, read the file as UTF-8, and
+          return (file_path, file_name, file_content). For this step, only
+          handle the happy path: argument is present and file is valid.
+          Error handling is added in Phase 3.
+        acceptance_criteria:
+          - "Given a valid .md file path, returns the absolute path, filename, and content"
+          - "Relative paths resolve correctly against the working directory"
+          - "Absolute paths are returned unchanged"
+          - "File content is read as UTF-8"
+        test_file: tests/test_cli.py
+        files_to_modify:
+          - src/md_viewer/cli.py
+        dependencies:
+          - "01-01"
+        estimated_hours: 0.5
+        deliverables:
+          - "Working parse_and_validate function for happy path"
+          - "Unit tests covering relative paths, absolute paths, and UTF-8 content"
+        user_story: US-000
+        notes: >
+          Error paths (missing arg, file not found, bad extension, unreadable)
+          are deferred to Phase 3. This step builds only the success path.
+
+      - step_id: "02-02"
+        name: Markdown-to-HTML rendering with CSS styling
+        description: >
+          Implement render_markdown in renderer.py and the STYLESHEET
+          constant in styles.py. Convert Markdown text to a complete HTML
+          document with embedded CSS. Use markdown-it-py with the table
+          plugin enabled. The output is a self-contained HTML string.
+        acceptance_criteria:
+          - "Headings h1 through h6 produce distinct HTML heading tags"
+          - "Bold, italic, and inline code produce correct HTML markup"
+          - "Fenced code blocks produce pre/code HTML blocks"
+          - "Ordered and unordered lists produce ol/ul HTML elements"
+          - "Blockquotes produce blockquote HTML elements"
+          - "Tables produce table/thead/tbody HTML structure"
+          - "Output is a complete HTML document with DOCTYPE, head, and body"
+          - "CSS stylesheet is embedded in a style tag in the head"
+        test_file: tests/test_renderer.py
+        files_to_modify:
+          - src/md_viewer/renderer.py
+          - src/md_viewer/styles.py
+        dependencies:
+          - "01-01"
+        estimated_hours: 1.0
+        deliverables:
+          - "Pure-function Markdown-to-HTML renderer"
+          - "CSS stylesheet for readable typography"
+          - "Unit tests verifying HTML output for each Markdown element"
+        user_story: US-000
+        notes: >
+          renderer.py is a pure function (string in, string out). styles.py
+          holds the CSS as a string constant. Tests assert on HTML structure,
+          not visual rendering. CSS should cover: body font, heading sizes,
+          code block background, table borders, blockquote styling, hr styling.
+
+      - step_id: "02-03"
+        name: Qt window display
+        description: >
+          Implement show_window in viewer.py. Create a QApplication and
+          QWebEngineView window, load the HTML string, set the window title,
+          set default size 900x700, and run the event loop until closed.
+        acceptance_criteria:
+          - "A window opens displaying the provided HTML content"
+          - "Window title matches the provided title string"
+          - "Window default size is approximately 900x700"
+          - "Closing the window causes the function to return"
+        test_file: tests/test_viewer.py
+        files_to_modify:
+          - src/md_viewer/viewer.py
+        dependencies:
+          - "01-01"
+        estimated_hours: 0.75
+        deliverables:
+          - "Working Qt window display function"
+          - "Tests verifying window creation and properties"
+        user_story: US-000
+        notes: >
+          This step focuses on the Qt integration. Tests may use pytest-qt
+          or verify programmatically (create QApplication, check widget
+          properties, close without blocking). The base_url parameter enables
+          relative image resolution in the Markdown content.
+
+      - step_id: "02-04"
+        name: Integration wiring in main.py
+        description: >
+          Wire all modules together in main.py. The main() function calls
+          parse_and_validate, then render_markdown, then show_window, then
+          sys.exit(0). This completes the walking skeleton pipeline.
+        acceptance_criteria:
+          - "Running md-viewer with a valid .md file opens a window with rendered content"
+          - "The window title includes the filename"
+          - "Closing the window exits the process with code 0"
+          - "The full pipeline completes within 2 seconds on a modern machine"
+        test_file: tests/test_main.py
+        files_to_modify:
+          - src/md_viewer/main.py
+        dependencies:
+          - "02-01"
+          - "02-02"
+          - "02-03"
+        estimated_hours: 0.5
+        deliverables:
+          - "Fully wired main.py entry point"
+          - "Integration test validating the end-to-end pipeline"
+        user_story: US-000
+        notes: >
+          main.py is the composition root with no logic of its own. The
+          window title format is "<filename> - MD Viewer". base_url is set
+          to the directory containing the Markdown file for relative image
+          resolution. Integration test can use subprocess to invoke md-viewer
+          or mock show_window to avoid GUI in CI.
+
+  - phase_id: phase-03
+    name: Error Handling
+    description: >
+      Add input validation error paths following the strict validation
+      order: argument present, file exists, extension valid, file readable.
+    steps:
+      - step_id: "03-01"
+        name: "No argument usage message (US-003)"
+        description: >
+          Add the first validation check to parse_and_validate: when no
+          file argument is provided, print usage message to stderr and
+          exit with code 1.
+        acceptance_criteria:
+          - "Running md-viewer with no arguments prints 'Usage: md-viewer <file.md>' to stderr"
+          - "Exit code is 1"
+          - "No window opens"
+          - "Usage message goes to stderr, not stdout"
+        test_file: tests/test_cli.py
+        files_to_modify:
+          - src/md_viewer/cli.py
+        dependencies:
+          - "02-04"
+        estimated_hours: 0.25
+        deliverables:
+          - "Missing-argument validation in cli.py"
+          - "Unit tests for no-argument invocation"
+        user_story: US-003
+        notes: >
+          This is validation step 1 in the chain. Check len(argv) < 2.
+
+      - step_id: "03-02"
+        name: "File not found error (US-001)"
+        description: >
+          Add the second validation check to parse_and_validate: when the
+          file does not exist, print error to stderr naming the file path
+          and exit with code 1.
+        acceptance_criteria:
+          - "Non-existent file produces 'Error: File not found: <path>' on stderr"
+          - "Exit code is 1"
+          - "No window opens"
+          - "Both relative and absolute paths appear correctly in the error message"
+        test_file: tests/test_cli.py
+        files_to_modify:
+          - src/md_viewer/cli.py
+        dependencies:
+          - "03-01"
+        estimated_hours: 0.25
+        deliverables:
+          - "File-not-found validation in cli.py"
+          - "Unit tests for missing files with relative and absolute paths"
+        user_story: US-001
+        notes: >
+          Validation step 2. The path in the error message should match
+          what the user typed (preserve relative/absolute form).
+
+      - step_id: "03-03"
+        name: "Invalid file type rejection (US-002)"
+        description: >
+          Add the third validation check to parse_and_validate: when the
+          file extension is not .md, .markdown, .mdown, or .mkd
+          (case-insensitive), print error to stderr and exit with code 1.
+        acceptance_criteria:
+          - "Files without .md/.markdown/.mdown/.mkd extension produce a clear error on stderr"
+          - "Error message names the file and lists accepted extensions"
+          - "Exit code is 1"
+          - "Extension matching is case-insensitive (.MD, .Md are accepted)"
+          - "No window opens for rejected files"
+        test_file: tests/test_cli.py
+        files_to_modify:
+          - src/md_viewer/cli.py
+        dependencies:
+          - "03-02"
+        estimated_hours: 0.25
+        deliverables:
+          - "Extension validation in cli.py"
+          - "Unit tests for rejected and accepted extensions"
+        user_story: US-002
+        notes: >
+          Validation step 3. Error format: "Error: Not a Markdown file:
+          <file> (expected .md, .markdown, .mdown, or .mkd)". Test both
+          rejection (.json, .txt) and acceptance (.md, .markdown, .MD).
+
+      - step_id: "03-04"
+        name: "Unreadable file error (US-004)"
+        description: >
+          Add the fourth validation check to parse_and_validate: when the
+          file exists but cannot be read, print error to stderr and exit
+          with code 1.
+        acceptance_criteria:
+          - "Unreadable files produce 'Error: Cannot read file: <path>' on stderr"
+          - "Exit code is 1"
+          - "No window opens"
+          - "Error is raised before any GUI initialization"
+        test_file: tests/test_cli.py
+        files_to_modify:
+          - src/md_viewer/cli.py
+        dependencies:
+          - "03-03"
+        estimated_hours: 0.25
+        deliverables:
+          - "Readability validation in cli.py"
+          - "Unit tests using a permission-restricted temp file"
+        user_story: US-004
+        notes: >
+          Validation step 4 (final). Test by creating a temp .md file and
+          setting permissions to 000, then asserting the error. Restore
+          permissions in test teardown. This completes the full validation
+          chain.
+
+      - step_id: "03-05"
+        name: "End-to-end validation order test"
+        description: >
+          Add integration tests confirming the full validation chain
+          executes in the correct order and that the walking skeleton
+          still works after all error handling is wired in.
+        acceptance_criteria:
+          - "Validation checks run in order: arg present, file exists, extension valid, file readable"
+          - "Happy path still works: valid .md file renders and displays"
+          - "Each error condition exits before the next check runs"
+        test_file: tests/test_integration.py
+        files_to_modify: []
+        dependencies:
+          - "03-04"
+        estimated_hours: 0.25
+        deliverables:
+          - "Integration test suite validating the complete validation chain"
+          - "Regression test for the happy-path pipeline"
+        user_story: null
+        notes: >
+          This step adds no production code. It is a test-only step that
+          validates the complete system behavior across all user stories.
+          Tests can mock show_window to avoid GUI dependency in CI.
+
+summary:
+  total_steps: 10
+  total_estimated_hours: 4.5
+  production_files: 7
+  step_to_file_ratio: 1.43
+  phases: 3
+  user_stories_covered:
+    - US-000
+    - US-001
+    - US-002
+    - US-003
+    - US-004
+  test_files:
+    - tests/test_smoke.py
+    - tests/test_cli.py
+    - tests/test_renderer.py
+    - tests/test_viewer.py
+    - tests/test_main.py
+    - tests/test_integration.py
+  validation_order:
+    - "1. Argument present (US-003)"
+    - "2. File exists (US-001)"
+    - "3. Extension valid (US-002)"
+    - "4. File readable (US-004)"
+    - "5. Render and display (US-000)"
+
+validation:
+  reviewed_by: Crafty (Review Mode)
+  reviewed_at: "2026-02-13"
+  verdict: APPROVED
+  overall_assessment: >
+    Well-structured, disciplined roadmap following outside-in TDD principles.
+    Clear foundation → walking skeleton → error handling progression. All
+    acceptance criteria are behavioral and implementation-agnostic. Dependency
+    graph is correct, acyclic, and enforces validation order. All 10 steps
+    have assigned test files. Estimated hours (4.5 total) are realistic and
+    proportional. Ready for implementation.
+  review_results:
+    step_decomposition:
+      verdict: PASS
+      details: >
+        All steps are atomic with single concerns and clear boundaries.
+        Walking skeleton properly defers error handling. Error validation
+        checks are isolated and sequenced. Integration test is test-only
+        (no production code).
+    acceptance_criteria:
+      verdict: PASS
+      details: >
+        Criteria are behavioral and testable (observables: exit codes,
+        stderr output, window properties, HTML structure, file return values).
+        No implementation coupling: no internal classes mentioned, no private
+        methods exposed, all criteria reference external behavior.
+    dependencies:
+      verdict: PASS
+      details: >
+        Dependency graph is acyclic and complete. Foundation (01-01) has
+        no dependencies. Walking skeleton (02-01 to 02-04) depends on 01-01.
+        Error handling (03-01 to 03-04) chains linearly after 02-04.
+        Integration validation (03-05) depends on 03-04. No forward references
+        or circular dependencies.
+    test_coverage:
+      verdict: PASS
+      details: >
+        All 10 steps assigned to test files. test_smoke.py (01-01),
+        test_cli.py (02-01, 03-01 to 03-04), test_renderer.py (02-02),
+        test_viewer.py (02-03), test_main.py (02-04),
+        test_integration.py (03-05). Allocation is logical and proportional.
+    estimated_hours:
+      verdict: PASS
+      details: >
+        Total 4.5 hours is realistic for a small walking skeleton CLI tool.
+        Foundation 0.5h (appropriate for scaffolding). Walking skeleton 2.75h
+        (moderate complexity, library maturity). Error handling 1.25h (fast,
+        validation checks are simple). No single step is overestimated.
+    overall_structure:
+      verdict: PASS
+      details: >
+        Three-phase structure is incremental: Phase 01 (foundation,
+        enables all work), Phase 02 (walking skeleton, thin vertical slice),
+        Phase 03 (error handling, robustness layer). Business value: after
+        Phase 02, MVP works (display markdown); after Phase 03, robust
+        error handling. Risk mitigated by staging foundation before skeleton,
+        skeleton before error paths.
+  defects: []
+  recommendations:
+    - No changes required. Roadmap is ready for implementation.
