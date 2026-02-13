@@ -1,0 +1,15 @@
+# MD-Viewer Execution Log
+# Project: md-viewer
+# Created: 2026-02-13
+# Tracks step-by-step execution status
+
+schema_version: "2.0"
+project_id: md-viewer
+feature_id: md-viewer
+executions:
+  - "01-01|PREPARE|EXECUTED|PASS|2026-02-13T11:30:00Z"
+  - "01-01|RED_ACCEPTANCE|EXECUTED|FAIL|2026-02-13T11:31:00Z"
+  - "01-01|RED_UNIT|SKIPPED|scaffold step - no business logic to unit test|2026-02-13T11:32:00Z"
+  - "01-01|GREEN|EXECUTED|PASS|2026-02-13T11:35:00Z"
+  - "01-01|REVIEW|EXECUTED|PASS|2026-02-13T11:36:00Z"
+  - "01-01|REFACTOR|EXECUTED|PASS|2026-02-13T11:37:00Z"

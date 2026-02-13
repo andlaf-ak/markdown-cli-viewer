@@ -1,0 +1,25 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "md-viewer"
+version = "0.1.0"
+description = "A desktop Markdown viewer"
+requires-python = ">=3.12"
+dependencies = [
+    "PySide6",
+    "markdown-it-py",
+    "mdit-py-plugins",
+]
+
+[project.scripts]
+md-viewer = "md_viewer.cli:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/md_viewer"]
+
+[project.optional-dependencies]
+dev = [
+    "pytest",
+]

@@ -1,0 +1,9 @@
+{
+  "project_id": "md-viewer",
+  "current_phase": "phase-02-execution",
+  "last_completed_step": null,
+  "status": "in_progress",
+  "started": "2026-02-13",
+  "steps_completed": [],
+  "steps_remaining": ["01-01", "02-01", "02-02", "02-03", "02-04", "03-01", "03-02", "03-03", "03-04", "03-05"]
+}
