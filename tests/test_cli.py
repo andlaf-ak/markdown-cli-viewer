@@ -1,12 +1,18 @@
-"""Tests for CLI argument parsing and file reading (step 02-01).
+"""Tests for CLI argument parsing, file reading, and validation.
 
-Acceptance criteria:
+Step 02-01 acceptance criteria:
 - Given a valid .md file path, returns the absolute path, filename, and content
 - Relative paths resolve correctly against the working directory
 - Absolute paths are returned unchanged
 - File content is read as UTF-8
 
-Test Budget: 2 behaviors x 2 = 4 max unit tests
+Step 03-01 acceptance criteria:
+- Running md-viewer with no arguments prints 'Usage: md-viewer <file.md>' to stderr
+- Exit code is 1
+- No window opens
+- Usage message goes to stderr, not stdout
+
+Test Budget: 4 behaviors x 2 = 8 max unit tests
 """
 
 import os
@@ -75,3 +81,24 @@ class TestParseAndValidatePathResolution:
         _, _, file_content = parse_and_validate(argv)
 
         assert file_content == "Sch\u00f6ne Gr\u00fc\u00dfe\n"
+
+
+class TestNoArgumentUsageMessage:
+    """Acceptance + unit tests for step 03-01: no-argument usage message."""
+
+    def test_no_arguments_prints_usage_to_stderr_and_exits_with_code_1(self, capsys):
+        """Acceptance test: no arguments -> usage on stderr, exit code 1."""
+        with pytest.raises(SystemExit) as exc_info:
+            parse_and_validate([])
+
+        assert exc_info.value.code == 1
+        captured = capsys.readouterr()
+        assert captured.err == "Usage: md-viewer <file.md>\n"
+
+    def test_no_arguments_produces_no_stdout(self, capsys):
+        """Unit test: usage message goes only to stderr, stdout stays empty."""
+        with pytest.raises(SystemExit):
+            parse_and_validate([])
+
+        captured = capsys.readouterr()
+        assert captured.out == ""

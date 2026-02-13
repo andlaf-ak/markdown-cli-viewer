@@ -25,8 +25,14 @@ def parse_and_validate(argv):
 
     Returns:
         Tuple of (absolute_path, file_name, file_content).
+
+    Raises:
+        SystemExit: with code 1 if no file argument is provided.
     """
     args = main(argv)
+    if args.file is None:
+        print("Usage: md-viewer <file.md>", file=sys.stderr)
+        sys.exit(1)
     path = Path(args.file).resolve()
     file_content = path.read_text(encoding="utf-8")
     return str(path), path.name, file_content
